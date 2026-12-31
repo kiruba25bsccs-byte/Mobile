@@ -6,6 +6,7 @@ import { NavigationShell, NavTab } from './src/components/NavigationShell';
 import { AccessibilityProvider } from './src/context/AccessibilityContext';
 import { AuthScreen } from './src/screens/AuthScreen';
 import { CaptureScreen } from './src/screens/CaptureScreen';
+import { DefinitionsScreen } from './src/screens/DefinitionsScreen';
 import { HomeScreen } from './src/screens/HomeScreen';
 import { LecturesScreen } from './src/screens/LecturesScreen';
 import { OnboardingScreen } from './src/screens/OnboardingScreen';
@@ -99,6 +100,7 @@ export default function App() {
             )}
             {activeTab === 'lectures' && <LecturesScreen />}
             {activeTab === 'capture' && <CaptureScreen />}
+            {activeTab === 'definitions' && <DefinitionsScreen />}
             {activeTab === 'search' && <SearchScreen />}
             {activeTab === 'settings' && (
               <SettingsScreen

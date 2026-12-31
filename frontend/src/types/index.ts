@@ -62,6 +62,31 @@ export interface StructuredNote {
   created_at: string;
 }
 
+export interface LectureSummary {
+  id: string;
+  lecture_id: string;
+  short_summary: string;
+  detailed_summary: string;
+  topic_wise: string[];
+  important_points: string[];
+  revision_summary: string;
+  key_takeaways: string[];
+  is_ai_generated: boolean;
+  created_at: string;
+}
+
+export interface DefinitionItem {
+  id: string;
+  lecture_id: string;
+  lecture_title?: string;
+  term: string;
+  definition: string;
+  category: 'definition' | 'terminology' | 'formula' | 'concept' | 'vocabulary';
+  is_bookmarked: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface ApiErrorPayload {
   error: {
     code: string;

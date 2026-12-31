@@ -140,10 +140,41 @@ function initializeSchema(db: Database.Database): void {
       FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
     );
 
+    CREATE TABLE IF NOT EXISTS lecture_summaries (
+      id TEXT PRIMARY KEY,
+      lecture_id TEXT NOT NULL,
+      user_id TEXT NOT NULL,
+      short_summary TEXT DEFAULT '',
+      detailed_summary TEXT DEFAULT '',
+      topic_wise TEXT DEFAULT '[]',
+      important_points TEXT DEFAULT '[]',
+      revision_summary TEXT DEFAULT '',
+      key_takeaways TEXT DEFAULT '[]',
+      is_ai_generated INTEGER DEFAULT 0,
+      created_at TEXT DEFAULT (datetime('now')),
+      FOREIGN KEY (lecture_id) REFERENCES lectures(id) ON DELETE CASCADE,
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    );
+
+    CREATE TABLE IF NOT EXISTS definitions (
+      id TEXT PRIMARY KEY,
+      lecture_id TEXT NOT NULL,
+      user_id TEXT NOT NULL,
+      term TEXT NOT NULL,
+      definition TEXT NOT NULL,
+      category TEXT DEFAULT 'concept',
+      is_bookmarked INTEGER DEFAULT 0,
+      created_at TEXT DEFAULT (datetime('now')),
+      updated_at TEXT DEFAULT (datetime('now')),
+      FOREIGN KEY (lecture_id) REFERENCES lectures(id) ON DELETE CASCADE,
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    );
+
     CREATE INDEX IF NOT EXISTS idx_lectures_user_date ON lectures(user_id, lecture_date DESC);
     CREATE INDEX IF NOT EXISTS idx_captures_lecture ON captures(lecture_id);
     CREATE INDEX IF NOT EXISTS idx_segments_lecture_start ON transcript_segments(lecture_id, start_ms);
     CREATE INDEX IF NOT EXISTS idx_share_links_token ON share_links(token);
     CREATE INDEX IF NOT EXISTS idx_reset_tokens_hash ON password_reset_tokens(token_hash);
+    CREATE INDEX IF NOT EXISTS idx_definitions_user ON definitions(user_id, is_bookmarked);
   `);
 }

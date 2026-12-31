@@ -9,12 +9,13 @@ import {
 import { useAccessibility } from '../context/AccessibilityContext';
 import { breakpoints, radii, spacing, touchTarget } from '../theme/designSystem';
 
-export type NavTab = 'home' | 'lectures' | 'capture' | 'search' | 'settings';
+export type NavTab = 'home' | 'lectures' | 'capture' | 'definitions' | 'search' | 'settings';
 
 const NAV_ITEMS: Array<{ id: NavTab; label: string; short: string }> = [
   { id: 'home', label: 'Home', short: 'H' },
   { id: 'lectures', label: 'Lectures', short: 'L' },
   { id: 'capture', label: 'Capture', short: 'C' },
+  { id: 'definitions', label: 'Glossary', short: 'G' },
   { id: 'search', label: 'Search', short: 'S' },
   { id: 'settings', label: 'Settings', short: 'A' },
 ];

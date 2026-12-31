@@ -4,7 +4,9 @@ import {
   ApiErrorPayload,
   Capture,
   DashboardData,
+  DefinitionItem,
   Lecture,
+  LectureSummary,
   StructuredNote,
   TranscriptSegment,
   User,
@@ -194,6 +196,58 @@ export const api = {
       method: 'PUT',
       body: JSON.stringify(payload),
     }),
+
+  deleteNotes: (lectureId: string) =>
+    request<void>(`/lectures/${lectureId}/notes`, { method: 'DELETE' }),
+
+  getSummaries: (lectureId: string) =>
+    request<{ summaries: LectureSummary[] }>(`/lectures/${lectureId}/summaries`),
+
+  generateSummary: (lectureId: string) =>
+    request<{ summary: LectureSummary; aiUsed: boolean }>(
+      `/lectures/${lectureId}/summaries/generate`,
+      { method: 'POST' },
+    ),
+
+  getDefinitions: (params?: { q?: string; bookmarked?: boolean; lectureId?: string }) => {
+    const query = new URLSearchParams();
+    if (params?.q) query.set('q', params.q);
+    if (params?.bookmarked) query.set('bookmarked', 'true');
+    if (params?.lectureId) query.set('lectureId', params.lectureId);
+    const qs = query.toString();
+    return request<{ definitions: DefinitionItem[] }>(`/definitions${qs ? `?${qs}` : ''}`);
+  },
+
+  createDefinition: (
+    lectureId: string,
+    payload: {
+      term: string;
+      definition: string;
+      category?: DefinitionItem['category'];
+      isBookmarked?: boolean;
+    },
+  ) =>
+    request<{ definition: DefinitionItem }>(`/lectures/${lectureId}/definitions`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  updateDefinition: (
+    id: string,
+    payload: {
+      term?: string;
+      definition?: string;
+      category?: DefinitionItem['category'];
+      isBookmarked?: boolean;
+    },
+  ) =>
+    request<{ definition: DefinitionItem }>(`/definitions/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    }),
+
+  deleteDefinition: (id: string) =>
+    request<void>(`/definitions/${id}`, { method: 'DELETE' }),
 
   uploadBoardImages: async (
     lectureId: string,
