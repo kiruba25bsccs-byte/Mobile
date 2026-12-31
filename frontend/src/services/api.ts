@@ -1,5 +1,5 @@
 import { tokenStorage } from '../utils/tokenStorage';
-import { ApiErrorPayload, Lecture, User } from '../types';
+import { ApiErrorPayload, DashboardData, Lecture, User } from '../types';
 
 const API_BASE_URL =
   process.env.EXPO_PUBLIC_API_BASE_URL ?? 'http://localhost:4000/api';
@@ -67,6 +67,8 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
+
+  getDashboard: () => request<DashboardData>('/dashboard'),
 
   getLectures: () => request<{ lectures: Lecture[] }>('/lectures'),
 

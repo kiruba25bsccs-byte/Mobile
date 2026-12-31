@@ -25,3 +25,25 @@ export interface ApiErrorPayload {
     message: string;
   };
 }
+
+export interface DashboardData {
+  profile: User;
+  stats: {
+    totalLectures: number;
+    totalNotes: number;
+    savedDefinitions: number;
+  };
+  recentLectures: Lecture[];
+  recentSummaries: Array<{
+    id: string;
+    title: string;
+    summary: string;
+    lecture_date: string;
+  }>;
+  recentActivity: Array<{
+    type: 'lecture' | 'note';
+    id: string;
+    label: string;
+    timestamp: string;
+  }>;
+}

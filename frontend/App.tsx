@@ -89,7 +89,13 @@ export default function App() {
 
         {flow === 'app' && (
           <NavigationShell activeTab={activeTab} onSelectTab={setActiveTab}>
-            {activeTab === 'home' && <HomeScreen onNavigate={setActiveTab} />}
+            {activeTab === 'home' && (
+              <HomeScreen
+                user={user}
+                onNavigate={setActiveTab}
+                onOpenAuth={() => setFlow('login')}
+              />
+            )}
             {activeTab === 'capture' && <CaptureScreen />}
             {activeTab === 'search' && <SearchScreen />}
             {activeTab === 'settings' && (

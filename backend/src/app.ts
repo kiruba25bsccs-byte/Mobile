@@ -4,6 +4,7 @@ import helmet from 'helmet';
 import { env } from './config/env';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler';
 import authRoutes from './routes/authRoutes';
+import dashboardRoutes from './routes/dashboardRoutes';
 import lectureRoutes from './routes/lectureRoutes';
 import { isOpenAIConfigured } from './services/openaiService';
 import { logger } from './utils/logger';
@@ -37,6 +38,7 @@ export function createApp() {
   });
 
   app.use('/api/auth', authRoutes);
+  app.use('/api/dashboard', dashboardRoutes);
   app.use('/api/lectures', lectureRoutes);
 
   app.use(notFoundHandler);
