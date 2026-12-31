@@ -4,6 +4,7 @@ import { AccessibleButton } from '../components/AccessibleButton';
 import { Card } from '../components/Card';
 import { useAccessibility } from '../context/AccessibilityContext';
 import { spacing } from '../theme/designSystem';
+import { User } from '../types';
 
 const FONT_SCALES = [
   { label: 'Default', value: 1 },
@@ -11,7 +12,15 @@ const FONT_SCALES = [
   { label: 'Extra Large', value: 1.3 },
 ];
 
-export function SettingsScreen() {
+export function SettingsScreen({
+  user,
+  onLogout,
+  onOpenAuth,
+}: {
+  user?: User | null;
+  onLogout?: () => void;
+  onOpenAuth?: () => void;
+}) {
   const {
     palette,
     fontScale,
@@ -81,6 +90,31 @@ export function SettingsScreen() {
             />
           ))}
         </View>
+      </Card>
+
+      <Card>
+        <Text style={[styles.label, { color: palette.textPrimary, fontSize: 16 * fontScale }]}>
+          Account
+        </Text>
+        {user ? (
+          <>
+            <Text style={[styles.hint, { color: palette.textSecondary, fontSize: 14 * fontScale }]}>
+              Signed in as {user.displayName} ({user.email})
+            </Text>
+            {onLogout ? (
+              <AccessibleButton label="Log Out" variant="danger" onPress={onLogout} />
+            ) : null}
+          </>
+        ) : (
+          <>
+            <Text style={[styles.hint, { color: palette.textSecondary, fontSize: 14 * fontScale }]}>
+              Not signed in. Sign in to sync lectures and use protected API features.
+            </Text>
+            {onOpenAuth ? (
+              <AccessibleButton label="Log In / Register" onPress={onOpenAuth} />
+            ) : null}
+          </>
+        )}
       </Card>
     </ScrollView>
   );

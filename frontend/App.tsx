@@ -10,17 +10,34 @@ import { HomeScreen } from './src/screens/HomeScreen';
 import { OnboardingScreen } from './src/screens/OnboardingScreen';
 import { SearchScreen } from './src/screens/SearchScreen';
 import { SettingsScreen } from './src/screens/SettingsScreen';
+import { api } from './src/services/api';
+import { User } from './src/types';
 import { onboardingStorage } from './src/utils/onboardingStorage';
+import { tokenStorage } from './src/utils/tokenStorage';
 
 type Flow = 'loading' | 'onboarding' | 'login' | 'register' | 'app';
 
 export default function App() {
   const [flow, setFlow] = useState<Flow>('loading');
   const [activeTab, setActiveTab] = useState<NavTab>('home');
+  const [user, setUser] = useState<User | null>(null);
 
   useEffect(() => {
     void (async () => {
       const done = await onboardingStorage.isCompleted();
+      const token = await tokenStorage.getToken();
+
+      if (token) {
+        try {
+          const { user: currentUser } = await api.me();
+          setUser(currentUser);
+          setFlow('app');
+          return;
+        } catch {
+          await tokenStorage.clearToken();
+        }
+      }
+
       setFlow(done ? 'app' : 'onboarding');
     })();
   }, []);
@@ -28,6 +45,18 @@ export default function App() {
   const completeOnboardingAndGo = async (next: Flow) => {
     await onboardingStorage.setCompleted(true);
     setFlow(next);
+  };
+
+  const handleLogout = async () => {
+    try {
+      await api.logout();
+    } catch {
+      // Clear local session even if server is unreachable
+    }
+    await tokenStorage.clearToken();
+    setUser(null);
+    setActiveTab('home');
+    setFlow('login');
   };
 
   return (
@@ -50,7 +79,10 @@ export default function App() {
         {(flow === 'login' || flow === 'register') && (
           <AuthScreen
             initialMode={flow}
-            onSuccess={() => setFlow('app')}
+            onSuccess={(authenticatedUser) => {
+              setUser(authenticatedUser);
+              setFlow('app');
+            }}
             onBack={() => setFlow('onboarding')}
           />
         )}
@@ -60,7 +92,13 @@ export default function App() {
             {activeTab === 'home' && <HomeScreen onNavigate={setActiveTab} />}
             {activeTab === 'capture' && <CaptureScreen />}
             {activeTab === 'search' && <SearchScreen />}
-            {activeTab === 'settings' && <SettingsScreen />}
+            {activeTab === 'settings' && (
+              <SettingsScreen
+                user={user}
+                onLogout={() => void handleLogout()}
+                onOpenAuth={() => setFlow('login')}
+              />
+            )}
           </NavigationShell>
         )}
 
