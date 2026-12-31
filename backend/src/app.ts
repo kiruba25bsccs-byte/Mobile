@@ -9,6 +9,7 @@ import captureRoutes from './routes/captureRoutes';
 import dashboardRoutes from './routes/dashboardRoutes';
 import learningRoutes from './routes/learningRoutes';
 import lectureRoutes from './routes/lectureRoutes';
+import profileRoutes from './routes/profileRoutes';
 import searchRoutes from './routes/searchRoutes';
 import shareRoutes from './routes/shareRoutes';
 import transcriptionRoutes from './routes/transcriptionRoutes';
@@ -52,6 +53,7 @@ export function createApp() {
   app.use('/api', learningRoutes);
   app.use('/api', searchRoutes);
   app.use('/api', shareRoutes);
+  app.use('/api', profileRoutes);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

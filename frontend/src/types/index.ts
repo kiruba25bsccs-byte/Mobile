@@ -108,6 +108,15 @@ export interface ShareLink {
   created_at: string;
 }
 
+export interface NotificationItem {
+  id: string;
+  type: string;
+  title: string;
+  message: string;
+  is_read: boolean;
+  created_at: string;
+}
+
 export interface ApiErrorPayload {
   error: {
     code: string;

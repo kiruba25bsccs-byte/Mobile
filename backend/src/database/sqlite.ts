@@ -170,11 +170,23 @@ function initializeSchema(db: Database.Database): void {
       FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
     );
 
+    CREATE TABLE IF NOT EXISTS notifications (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL,
+      type TEXT NOT NULL,
+      title TEXT NOT NULL,
+      message TEXT NOT NULL,
+      is_read INTEGER DEFAULT 0,
+      created_at TEXT DEFAULT (datetime('now')),
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    );
+
     CREATE INDEX IF NOT EXISTS idx_lectures_user_date ON lectures(user_id, lecture_date DESC);
     CREATE INDEX IF NOT EXISTS idx_captures_lecture ON captures(lecture_id);
     CREATE INDEX IF NOT EXISTS idx_segments_lecture_start ON transcript_segments(lecture_id, start_ms);
     CREATE INDEX IF NOT EXISTS idx_share_links_token ON share_links(token);
     CREATE INDEX IF NOT EXISTS idx_reset_tokens_hash ON password_reset_tokens(token_hash);
     CREATE INDEX IF NOT EXISTS idx_definitions_user ON definitions(user_id, is_bookmarked);
+    CREATE INDEX IF NOT EXISTS idx_notifications_user ON notifications(user_id, is_read);
   `);
 }

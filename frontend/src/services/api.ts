@@ -7,6 +7,7 @@ import {
   DefinitionItem,
   Lecture,
   LectureSummary,
+  NotificationItem,
   SearchResult,
   ShareLink,
   StructuredNote,
@@ -277,6 +278,31 @@ export const api = {
       definitions: Array<{ term: string; definition: string; category: string }>;
       permission: string;
     }>(`/shared/${token}`),
+
+  updateProfile: (payload: {
+    displayName: string;
+    preferredLanguage?: string;
+    accessibilityPrefs?: Record<string, unknown>;
+  }) =>
+    request<{ user: User; message: string }>('/profile', {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    }),
+
+  changePassword: (payload: { currentPassword: string; newPassword: string }) =>
+    request<{ message: string }>('/profile/change-password', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  getNotifications: () =>
+    request<{ notifications: NotificationItem[] }>('/notifications'),
+
+  markNotificationRead: (id: string) =>
+    request<{ message: string }>(`/notifications/${id}/read`, { method: 'POST' }),
+
+  clearNotifications: () =>
+    request<void>('/notifications', { method: 'DELETE' }),
 
   uploadBoardImages: async (
     lectureId: string,
