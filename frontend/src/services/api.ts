@@ -1,5 +1,6 @@
 import { tokenStorage } from '../utils/tokenStorage';
-import { ApiErrorPayload, DashboardData, Lecture, User } from '../types';
+import { Platform } from 'react-native';
+import { ApiErrorPayload, Capture, DashboardData, Lecture, User } from '../types';
 
 const API_BASE_URL =
   process.env.EXPO_PUBLIC_API_BASE_URL ?? 'http://localhost:4000/api';
@@ -119,4 +120,77 @@ export const api = {
 
   deleteLecture: (id: string) =>
     request<void>(`/lectures/${id}`, { method: 'DELETE' }),
+
+  getCaptures: (lectureId: string) =>
+    request<{ captures: Capture[] }>(`/lectures/${lectureId}/captures`),
+
+  deleteCapture: (id: string) =>
+    request<void>(`/captures/${id}`, { method: 'DELETE' }),
+
+  getCaptureFileUrl: (id: string) => `${API_BASE_URL}/captures/${id}/file`,
+
+  uploadBoardImages: async (
+    lectureId: string,
+    assets: Array<{ uri: string; name?: string; type?: string }>,
+    offsetSeconds = 0,
+  ): Promise<{ captures: Capture[] }> => {
+    const token = await tokenStorage.getToken();
+    const form = new FormData();
+    form.append('offsetSeconds', String(offsetSeconds));
+
+    for (let i = 0; i < assets.length; i += 1) {
+      const asset = assets[i];
+      const name = asset.name ?? `board-${Date.now()}-${i}.jpg`;
+      const type = asset.type ?? 'image/jpeg';
+      if (Platform.OS === 'web') {
+        const blob = await (await fetch(asset.uri)).blob();
+        form.append('images', blob, name);
+      } else {
+        form.append('images', { uri: asset.uri, name, type } as unknown as Blob);
+      }
+    }
+
+    const res = await fetch(`${API_BASE_URL}/lectures/${lectureId}/captures/image`, {
+      method: 'POST',
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+      body: form,
+    });
+    const data = (await res.json()) as { captures: Capture[] } & ApiErrorPayload;
+    if (!res.ok) {
+      throw new Error(data?.error?.message ?? `Image upload failed (${res.status})`);
+    }
+    return data;
+  },
+
+  uploadAudioCapture: async (
+    lectureId: string,
+    audio: { uri: string; name?: string; type?: string; durationSeconds?: number },
+    offsetSeconds = 0,
+  ): Promise<{ capture: Capture }> => {
+    const token = await tokenStorage.getToken();
+    const form = new FormData();
+    form.append('offsetSeconds', String(offsetSeconds));
+    form.append('durationSeconds', String(audio.durationSeconds ?? 0));
+
+    const name = audio.name ?? `lecture-${Date.now()}.${Platform.OS === 'web' ? 'webm' : 'm4a'}`;
+    const type = audio.type ?? (Platform.OS === 'web' ? 'audio/webm' : 'audio/m4a');
+
+    if (Platform.OS === 'web') {
+      const blob = await (await fetch(audio.uri)).blob();
+      form.append('audio', blob, name);
+    } else {
+      form.append('audio', { uri: audio.uri, name, type } as unknown as Blob);
+    }
+
+    const res = await fetch(`${API_BASE_URL}/lectures/${lectureId}/captures/audio`, {
+      method: 'POST',
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+      body: form,
+    });
+    const data = (await res.json()) as { capture: Capture } & ApiErrorPayload;
+    if (!res.ok) {
+      throw new Error(data?.error?.message ?? `Audio upload failed (${res.status})`);
+    }
+    return data;
+  },
 };

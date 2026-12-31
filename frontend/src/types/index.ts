@@ -22,6 +22,20 @@ export interface Lecture {
   updated_at: string;
 }
 
+export interface Capture {
+  id: string;
+  lecture_id: string;
+  user_id: string;
+  type: 'board_photo' | 'audio';
+  file_path: string;
+  mime_type: string;
+  offset_seconds: number;
+  ocr_text: string;
+  processing_status: 'queued' | 'processing' | 'completed' | 'failed';
+  error_message: string;
+  created_at: string;
+}
+
 export interface ApiErrorPayload {
   error: {
     code: string;
