@@ -7,6 +7,7 @@ import { AccessibilityProvider } from './src/context/AccessibilityContext';
 import { AuthScreen } from './src/screens/AuthScreen';
 import { CaptureScreen } from './src/screens/CaptureScreen';
 import { HomeScreen } from './src/screens/HomeScreen';
+import { LecturesScreen } from './src/screens/LecturesScreen';
 import { OnboardingScreen } from './src/screens/OnboardingScreen';
 import { SearchScreen } from './src/screens/SearchScreen';
 import { SettingsScreen } from './src/screens/SettingsScreen';
@@ -96,6 +97,7 @@ export default function App() {
                 onOpenAuth={() => setFlow('login')}
               />
             )}
+            {activeTab === 'lectures' && <LecturesScreen />}
             {activeTab === 'capture' && <CaptureScreen />}
             {activeTab === 'search' && <SearchScreen />}
             {activeTab === 'settings' && (

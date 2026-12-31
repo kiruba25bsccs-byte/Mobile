@@ -10,6 +10,9 @@ export interface Lecture {
   user_id: string;
   course_id: string | null;
   title: string;
+  subject: string;
+  lecturer_name: string;
+  description: string;
   lecture_date: string;
   duration_seconds: number;
   status: 'draft' | 'processing' | 'ready' | 'failed';

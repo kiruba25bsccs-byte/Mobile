@@ -70,11 +70,50 @@ export const api = {
 
   getDashboard: () => request<DashboardData>('/dashboard'),
 
-  getLectures: () => request<{ lectures: Lecture[] }>('/lectures'),
+  getLectures: (params?: { q?: string; subject?: string; date?: string; sort?: string }) => {
+    const query = new URLSearchParams();
+    if (params?.q) query.set('q', params.q);
+    if (params?.subject) query.set('subject', params.subject);
+    if (params?.date) query.set('date', params.date);
+    if (params?.sort) query.set('sort', params.sort);
+    const qs = query.toString();
+    return request<{ lectures: Lecture[] }>(`/lectures${qs ? `?${qs}` : ''}`);
+  },
 
-  createLecture: (payload: { title: string; tags?: string[] }) =>
+  getLecture: (id: string) =>
+    request<{
+      lecture: Lecture;
+      captures: unknown[];
+      segments: unknown[];
+      notes: unknown | null;
+    }>(`/lectures/${id}`),
+
+  createLecture: (payload: {
+    title: string;
+    subject?: string;
+    lecturerName?: string;
+    description?: string;
+    lectureDate?: string;
+    tags?: string[];
+  }) =>
     request<{ lecture: Lecture }>('/lectures', {
       method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  updateLecture: (
+    id: string,
+    payload: {
+      title?: string;
+      subject?: string;
+      lecturerName?: string;
+      description?: string;
+      lectureDate?: string;
+      tags?: string[];
+    },
+  ) =>
+    request<{ lecture: Lecture }>(`/lectures/${id}`, {
+      method: 'PUT',
       body: JSON.stringify(payload),
     }),
 
