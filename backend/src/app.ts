@@ -7,6 +7,7 @@ import authRoutes from './routes/authRoutes';
 import captureRoutes from './routes/captureRoutes';
 import dashboardRoutes from './routes/dashboardRoutes';
 import lectureRoutes from './routes/lectureRoutes';
+import transcriptionRoutes from './routes/transcriptionRoutes';
 import { isOpenAIConfigured } from './services/openaiService';
 import { logger } from './utils/logger';
 
@@ -42,6 +43,7 @@ export function createApp() {
   app.use('/api/dashboard', dashboardRoutes);
   app.use('/api/lectures', lectureRoutes);
   app.use('/api', captureRoutes);
+  app.use('/api', transcriptionRoutes);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

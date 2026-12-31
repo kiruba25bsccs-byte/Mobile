@@ -1,6 +1,13 @@
 import { tokenStorage } from '../utils/tokenStorage';
 import { Platform } from 'react-native';
-import { ApiErrorPayload, Capture, DashboardData, Lecture, User } from '../types';
+import {
+  ApiErrorPayload,
+  Capture,
+  DashboardData,
+  Lecture,
+  TranscriptSegment,
+  User,
+} from '../types';
 
 const API_BASE_URL =
   process.env.EXPO_PUBLIC_API_BASE_URL ?? 'http://localhost:4000/api';
@@ -128,6 +135,26 @@ export const api = {
     request<void>(`/captures/${id}`, { method: 'DELETE' }),
 
   getCaptureFileUrl: (id: string) => `${API_BASE_URL}/captures/${id}/file`,
+
+  transcribeAudioCapture: (lectureId: string, captureId: string) =>
+    request<{ capture: Capture; segments: TranscriptSegment[]; fullText: string }>(
+      `/lectures/${lectureId}/captures/${captureId}/transcribe`,
+      { method: 'POST' },
+    ),
+
+  getTranscript: (lectureId: string) =>
+    request<{ segments: TranscriptSegment[]; fullText: string }>(
+      `/lectures/${lectureId}/transcript`,
+    ),
+
+  saveTranscript: (lectureId: string, text: string) =>
+    request<{ segments: TranscriptSegment[]; fullText: string; message: string }>(
+      `/lectures/${lectureId}/transcript`,
+      {
+        method: 'PUT',
+        body: JSON.stringify({ text }),
+      },
+    ),
 
   uploadBoardImages: async (
     lectureId: string,

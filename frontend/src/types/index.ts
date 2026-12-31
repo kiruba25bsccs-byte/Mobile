@@ -36,6 +36,19 @@ export interface Capture {
   created_at: string;
 }
 
+export interface TranscriptSegment {
+  id: string;
+  lecture_id: string;
+  capture_id: string | null;
+  user_id: string;
+  speaker_label: string;
+  start_ms: number;
+  end_ms: number;
+  text: string;
+  confidence: number;
+  created_at: string;
+}
+
 export interface ApiErrorPayload {
   error: {
     code: string;

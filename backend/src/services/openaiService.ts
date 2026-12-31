@@ -1,3 +1,4 @@
+import fs from 'fs';
 import OpenAI from 'openai';
 import { env } from '../config/env';
 
@@ -15,6 +16,55 @@ export function getOpenAIClient(): OpenAI {
     client = new OpenAI({ apiKey: env.openaiApiKey });
   }
   return client;
+}
+
+export interface TranscribedSegment {
+  startMs: number;
+  endMs: number;
+  text: string;
+}
+
+export async function transcribeAudioFile(filePath: string): Promise<{
+  text: string;
+  segments: TranscribedSegment[];
+}> {
+  if (!isOpenAIConfigured()) {
+    throw new Error(
+      'Speech-to-text service is unavailable because OPENAI_API_KEY is not configured.',
+    );
+  }
+
+  if (!fs.existsSync(filePath)) {
+    throw new Error('Audio file could not be found on the server.');
+  }
+
+  const openai = getOpenAIClient();
+  const stream = fs.createReadStream(filePath);
+
+  const response = (await openai.audio.transcriptions.create({
+    file: stream,
+    model: env.openaiTranscribeModel,
+    response_format: 'verbose_json',
+  })) as {
+    text?: string;
+    segments?: Array<{ start?: number; end?: number; text?: string }>;
+  };
+
+  const fullText = (response.text ?? '').trim();
+  const segments: TranscribedSegment[] =
+    Array.isArray(response.segments) && response.segments.length > 0
+      ? response.segments
+          .map((seg) => ({
+            startMs: Math.round((seg.start ?? 0) * 1000),
+            endMs: Math.round((seg.end ?? 0) * 1000),
+            text: (seg.text ?? '').trim(),
+          }))
+          .filter((seg) => seg.text.length > 0)
+      : fullText
+        ? [{ startMs: 0, endMs: 0, text: fullText }]
+        : [];
+
+  return { text: fullText, segments };
 }
 
 export async function generateStructuredNotes(input: {

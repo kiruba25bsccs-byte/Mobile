@@ -42,6 +42,9 @@ export function CaptureScreen() {
   const [errorMsg, setErrorMsg] = useState('');
   const [uploadingImages, setUploadingImages] = useState(false);
   const [uploadingAudio, setUploadingAudio] = useState(false);
+  const [transcribingId, setTranscribingId] = useState<string | null>(null);
+  const [transcriptText, setTranscriptText] = useState('');
+  const [savingTranscript, setSavingTranscript] = useState(false);
 
   const audioRecorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
   const [recordState, setRecordState] = useState<'idle' | 'recording' | 'paused' | 'stopped'>(
@@ -68,10 +71,15 @@ export function CaptureScreen() {
   const loadCaptures = useCallback(async (lectureId: string) => {
     if (!lectureId) return;
     try {
-      const res = await api.getCaptures(lectureId);
-      setCaptures(res.captures);
+      const [capRes, trRes] = await Promise.all([
+        api.getCaptures(lectureId),
+        api.getTranscript(lectureId),
+      ]);
+      setCaptures(capRes.captures);
+      setTranscriptText(trRes.fullText ?? '');
     } catch {
       setCaptures([]);
+      setTranscriptText('');
     }
   }, []);
 
@@ -268,6 +276,47 @@ export function CaptureScreen() {
     }
   };
 
+  const handleTranscribeCapture = async (captureId: string) => {
+    if (!selectedLectureId) return;
+    setTranscribingId(captureId);
+    setErrorMsg('');
+    setStatusMsg('');
+    try {
+      const res = await api.transcribeAudioCapture(selectedLectureId, captureId);
+      setTranscriptText(res.fullText);
+      setStatusMsg('Audio transcribed successfully.');
+      await loadCaptures(selectedLectureId);
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error
+          ? err.message
+          : 'Transcription failed. Please check server configuration.',
+      );
+      await loadCaptures(selectedLectureId);
+    } finally {
+      setTranscribingId(null);
+    }
+  };
+
+  const handleSaveTranscript = async () => {
+    if (!selectedLectureId) {
+      setErrorMsg('Select a lecture before saving the transcript.');
+      return;
+    }
+    setSavingTranscript(true);
+    setErrorMsg('');
+    setStatusMsg('');
+    try {
+      const res = await api.saveTranscript(selectedLectureId, transcriptText);
+      setTranscriptText(res.fullText);
+      setStatusMsg(res.message);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Could not save transcript.');
+    } finally {
+      setSavingTranscript(false);
+    }
+  };
+
   return (
     <ScrollView
       contentContainerStyle={[styles.container, { backgroundColor: palette.background }]}
@@ -451,19 +500,59 @@ export function CaptureScreen() {
                 label={cap.type === 'board_photo' ? 'Board Photo' : 'Audio'}
                 tone="neutral"
               />
-              <StatusBadge label={cap.processing_status} tone="success" />
+              <StatusBadge
+                label={cap.processing_status}
+                tone={
+                  cap.processing_status === 'completed'
+                    ? 'success'
+                    : cap.processing_status === 'failed'
+                      ? 'error'
+                      : 'warning'
+                }
+              />
             </View>
             <Text style={{ color: palette.textSecondary, fontSize: 13 * fontScale }}>
               {cap.mime_type} • {new Date(cap.created_at).toLocaleString()}
             </Text>
-            <AccessibleButton
-              label="Delete Capture"
-              variant="danger"
-              onPress={() => void handleDeleteCapture(cap.id)}
-            />
+            {cap.error_message ? (
+              <StatusBadge label={cap.error_message} tone="error" />
+            ) : null}
+            <View style={styles.row}>
+              {cap.type === 'audio' ? (
+                <AccessibleButton
+                  label="Transcribe Audio"
+                  variant="secondary"
+                  loading={transcribingId === cap.id}
+                  onPress={() => void handleTranscribeCapture(cap.id)}
+                />
+              ) : null}
+              <AccessibleButton
+                label="Delete Capture"
+                variant="danger"
+                onPress={() => void handleDeleteCapture(cap.id)}
+              />
+            </View>
           </Card>
         ))
       )}
+
+      <Card>
+        <Text style={[styles.sectionTitle, { color: palette.textPrimary, fontSize: 18 * fontScale }]}>
+          4. Lecture Transcript
+        </Text>
+        <InputField
+          label="Editable Transcript Text"
+          placeholder="Transcribe an audio recording or type/edit transcript notes here..."
+          value={transcriptText}
+          onChangeText={setTranscriptText}
+          multiline
+        />
+        <AccessibleButton
+          label="Save Transcript"
+          loading={savingTranscript}
+          onPress={() => void handleSaveTranscript()}
+        />
+      </Card>
     </ScrollView>
   );
 }
