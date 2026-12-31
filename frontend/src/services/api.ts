@@ -8,6 +8,7 @@ import {
   Lecture,
   LectureSummary,
   SearchResult,
+  ShareLink,
   StructuredNote,
   TranscriptSegment,
   User,
@@ -257,6 +258,25 @@ export const api = {
     if (params.sort) query.set('sort', params.sort);
     return request<{ results: SearchResult[] }>(`/search?${query.toString()}`);
   },
+
+  createShareLink: (lectureId: string, expiresInDays?: number) =>
+    request<{ share: ShareLink }>(`/lectures/${lectureId}/shares`, {
+      method: 'POST',
+      body: JSON.stringify(expiresInDays ? { expiresInDays } : {}),
+    }),
+
+  getActiveShares: () => request<{ shares: ShareLink[] }>('/shares'),
+
+  revokeShareLink: (id: string) =>
+    request<{ message: string }>(`/shares/${id}/revoke`, { method: 'POST' }),
+
+  getSharedLecture: (token: string) =>
+    request<{
+      lecture: Record<string, unknown>;
+      note: Record<string, unknown> | null;
+      definitions: Array<{ term: string; definition: string; category: string }>;
+      permission: string;
+    }>(`/shared/${token}`),
 
   uploadBoardImages: async (
     lectureId: string,

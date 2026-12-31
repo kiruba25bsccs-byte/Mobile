@@ -97,6 +97,17 @@ export interface SearchResult {
   timestamp: string;
 }
 
+export interface ShareLink {
+  id: string;
+  lecture_id: string;
+  lecture_title?: string;
+  token: string;
+  permission: string;
+  expires_at: string | null;
+  is_revoked: boolean;
+  created_at: string;
+}
+
 export interface ApiErrorPayload {
   error: {
     code: string;
