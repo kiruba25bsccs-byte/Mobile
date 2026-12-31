@@ -87,6 +87,16 @@ export interface DefinitionItem {
   updated_at: string;
 }
 
+export interface SearchResult {
+  id: string;
+  type: 'lecture' | 'transcript' | 'note' | 'definition' | 'summary';
+  lectureId: string;
+  lectureTitle: string;
+  title: string;
+  snippet: string;
+  timestamp: string;
+}
+
 export interface ApiErrorPayload {
   error: {
     code: string;

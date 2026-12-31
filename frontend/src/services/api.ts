@@ -7,6 +7,7 @@ import {
   DefinitionItem,
   Lecture,
   LectureSummary,
+  SearchResult,
   StructuredNote,
   TranscriptSegment,
   User,
@@ -248,6 +249,14 @@ export const api = {
 
   deleteDefinition: (id: string) =>
     request<void>(`/definitions/${id}`, { method: 'DELETE' }),
+
+  search: (params: { q: string; type?: string; sort?: string }) => {
+    const query = new URLSearchParams();
+    query.set('q', params.q);
+    if (params.type) query.set('type', params.type);
+    if (params.sort) query.set('sort', params.sort);
+    return request<{ results: SearchResult[] }>(`/search?${query.toString()}`);
+  },
 
   uploadBoardImages: async (
     lectureId: string,
