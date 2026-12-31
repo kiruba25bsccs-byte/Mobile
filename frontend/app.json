@@ -19,6 +19,12 @@
       "shortName": "LectureLens",
       "themeColor": "#177B86"
     },
+    "extra": {
+      "eas": {
+        "projectId": "0e595b43-5027-46f9-a5f8-8f7192b98260"
+      }
+    },
+    "owner": "kiruba27",
     "plugins": [
       [
         "expo-camera",
