@@ -1,0 +1,38 @@
+{
+  "expo": {
+    "name": "LectureLens",
+    "slug": "lecturelens",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "android": {
+      "package": "com.lecturelens.app",
+      "permissions": [
+        "android.permission.CAMERA",
+        "android.permission.RECORD_AUDIO"
+      ]
+    },
+    "web": {
+      "bundler": "metro",
+      "name": "LectureLens",
+      "shortName": "LectureLens",
+      "themeColor": "#177B86"
+    },
+    "plugins": [
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "LectureLens needs camera access to photograph classroom boards."
+        }
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "LectureLens needs microphone access to record lecturer speech for transcription."
+        }
+      ],
+      "expo-secure-store"
+    ]
+  }
+}
