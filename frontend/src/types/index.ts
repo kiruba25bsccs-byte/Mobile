@@ -49,6 +49,19 @@ export interface TranscriptSegment {
   created_at: string;
 }
 
+export interface StructuredNote {
+  id: string;
+  lecture_id: string;
+  user_id: string;
+  version: number;
+  title: string;
+  content_markdown: string;
+  key_concepts: Array<{ term: string; definition: string }>;
+  action_items: string[];
+  is_edited: number;
+  created_at: string;
+}
+
 export interface ApiErrorPayload {
   error: {
     code: string;

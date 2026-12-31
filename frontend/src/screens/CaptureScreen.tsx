@@ -43,8 +43,14 @@ export function CaptureScreen() {
   const [uploadingImages, setUploadingImages] = useState(false);
   const [uploadingAudio, setUploadingAudio] = useState(false);
   const [transcribingId, setTranscribingId] = useState<string | null>(null);
+  const [ocrRunningId, setOcrRunningId] = useState<string | null>(null);
+  const [ocrEdits, setOcrEdits] = useState<Record<string, string>>({});
   const [transcriptText, setTranscriptText] = useState('');
   const [savingTranscript, setSavingTranscript] = useState(false);
+  const [noteMarkdown, setNoteMarkdown] = useState('');
+  const [noteTitle, setNoteTitle] = useState('');
+  const [generatingNotes, setGeneratingNotes] = useState(false);
+  const [savingNotes, setSavingNotes] = useState(false);
 
   const audioRecorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
   const [recordState, setRecordState] = useState<'idle' | 'recording' | 'paused' | 'stopped'>(
@@ -71,15 +77,27 @@ export function CaptureScreen() {
   const loadCaptures = useCallback(async (lectureId: string) => {
     if (!lectureId) return;
     try {
-      const [capRes, trRes] = await Promise.all([
+      const [capRes, trRes, noteRes] = await Promise.all([
         api.getCaptures(lectureId),
         api.getTranscript(lectureId),
+        api.getNotes(lectureId),
       ]);
       setCaptures(capRes.captures);
+      const nextOcr: Record<string, string> = {};
+      for (const cap of capRes.captures) {
+        if (cap.type === 'board_photo') {
+          nextOcr[cap.id] = cap.ocr_text ?? '';
+        }
+      }
+      setOcrEdits(nextOcr);
       setTranscriptText(trRes.fullText ?? '');
+      setNoteTitle(noteRes.note?.title ?? '');
+      setNoteMarkdown(noteRes.note?.content_markdown ?? '');
     } catch {
       setCaptures([]);
+      setOcrEdits({});
       setTranscriptText('');
+      setNoteMarkdown('');
     }
   }, []);
 
@@ -317,6 +335,82 @@ export function CaptureScreen() {
     }
   };
 
+  const handleRunOcr = async (captureId: string) => {
+    if (!selectedLectureId) return;
+    setOcrRunningId(captureId);
+    setErrorMsg('');
+    setStatusMsg('');
+    try {
+      const res = await api.runOcrCapture(selectedLectureId, captureId);
+      setOcrEdits((prev) => ({ ...prev, [captureId]: res.ocrText }));
+      setStatusMsg('Board text extracted successfully.');
+      await loadCaptures(selectedLectureId);
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error ? err.message : 'OCR failed. Please check server configuration.',
+      );
+      await loadCaptures(selectedLectureId);
+    } finally {
+      setOcrRunningId(null);
+    }
+  };
+
+  const handleSaveOcr = async (captureId: string) => {
+    if (!selectedLectureId) return;
+    setErrorMsg('');
+    setStatusMsg('');
+    try {
+      const res = await api.saveOcrText(selectedLectureId, captureId, ocrEdits[captureId] ?? '');
+      setStatusMsg(res.message);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Could not save OCR text.');
+    }
+  };
+
+  const handleGenerateNotes = async () => {
+    if (!selectedLectureId) {
+      setErrorMsg('Select a lecture before generating notes.');
+      return;
+    }
+    setGeneratingNotes(true);
+    setErrorMsg('');
+    setStatusMsg('');
+    try {
+      const res = await api.generateNotes(selectedLectureId);
+      setNoteTitle(res.note.title);
+      setNoteMarkdown(res.note.content_markdown);
+      setStatusMsg(
+        res.aiUsed
+          ? 'Structured notes generated with AI.'
+          : 'Notes merged without AI (OPENAI_API_KEY is not configured).',
+      );
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Could not generate notes.');
+    } finally {
+      setGeneratingNotes(false);
+    }
+  };
+
+  const handleSaveNotes = async () => {
+    if (!selectedLectureId) return;
+    setSavingNotes(true);
+    setErrorMsg('');
+    setStatusMsg('');
+    try {
+      const fallbackTitle =
+        lectures.find((l) => l.id === selectedLectureId)?.title ?? 'Lecture Notes';
+      const res = await api.saveNotes(selectedLectureId, {
+        title: noteTitle.trim() || fallbackTitle,
+        contentMarkdown: noteMarkdown,
+      });
+      setStatusMsg(res.message);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Could not save notes.');
+    } finally {
+      setSavingNotes(false);
+    }
+  };
+
   return (
     <ScrollView
       contentContainerStyle={[styles.container, { backgroundColor: palette.background }]}
@@ -525,13 +619,38 @@ export function CaptureScreen() {
                   loading={transcribingId === cap.id}
                   onPress={() => void handleTranscribeCapture(cap.id)}
                 />
-              ) : null}
+              ) : (
+                <AccessibleButton
+                  label="Extract OCR"
+                  variant="secondary"
+                  loading={ocrRunningId === cap.id}
+                  onPress={() => void handleRunOcr(cap.id)}
+                />
+              )}
               <AccessibleButton
                 label="Delete Capture"
                 variant="danger"
                 onPress={() => void handleDeleteCapture(cap.id)}
               />
             </View>
+            {cap.type === 'board_photo' ? (
+              <View style={{ gap: spacing.xs, marginTop: spacing.xs }}>
+                <InputField
+                  label="Extracted Board Text (OCR)"
+                  placeholder="Run OCR or enter manual board text..."
+                  value={ocrEdits[cap.id] ?? ''}
+                  onChangeText={(text) =>
+                    setOcrEdits((prev) => ({ ...prev, [cap.id]: text }))
+                  }
+                  multiline
+                />
+                <AccessibleButton
+                  label="Save OCR Text"
+                  variant="secondary"
+                  onPress={() => void handleSaveOcr(cap.id)}
+                />
+              </View>
+            ) : null}
           </Card>
         ))
       )}
@@ -551,6 +670,30 @@ export function CaptureScreen() {
           label="Save Transcript"
           loading={savingTranscript}
           onPress={() => void handleSaveTranscript()}
+        />
+      </Card>
+
+      <Card>
+        <Text style={[styles.sectionTitle, { color: palette.textPrimary, fontSize: 18 * fontScale }]}>
+          5. Merged Structured Notes
+        </Text>
+        <AccessibleButton
+          label="Merge & Generate Notes"
+          loading={generatingNotes}
+          onPress={() => void handleGenerateNotes()}
+        />
+        <InputField
+          label="Structured Notes (Markdown)"
+          placeholder="Generate merged notes from transcripts and board OCR, or edit manually..."
+          value={noteMarkdown}
+          onChangeText={setNoteMarkdown}
+          multiline
+        />
+        <AccessibleButton
+          label="Save Structured Notes"
+          variant="secondary"
+          loading={savingNotes}
+          onPress={() => void handleSaveNotes()}
         />
       </Card>
     </ScrollView>

@@ -3,6 +3,7 @@ import express from 'express';
 import helmet from 'helmet';
 import { env } from './config/env';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler';
+import aiRoutes from './routes/aiRoutes';
 import authRoutes from './routes/authRoutes';
 import captureRoutes from './routes/captureRoutes';
 import dashboardRoutes from './routes/dashboardRoutes';
@@ -44,6 +45,7 @@ export function createApp() {
   app.use('/api/lectures', lectureRoutes);
   app.use('/api', captureRoutes);
   app.use('/api', transcriptionRoutes);
+  app.use('/api', aiRoutes);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

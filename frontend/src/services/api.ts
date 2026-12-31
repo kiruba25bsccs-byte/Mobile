@@ -5,6 +5,7 @@ import {
   Capture,
   DashboardData,
   Lecture,
+  StructuredNote,
   TranscriptSegment,
   User,
 } from '../types';
@@ -155,6 +156,44 @@ export const api = {
         body: JSON.stringify({ text }),
       },
     ),
+
+  runOcrCapture: (lectureId: string, captureId: string) =>
+    request<{ capture: Capture; ocrText: string }>(
+      `/lectures/${lectureId}/captures/${captureId}/ocr`,
+      { method: 'POST' },
+    ),
+
+  saveOcrText: (lectureId: string, captureId: string, ocrText: string) =>
+    request<{ capture: Capture; message: string }>(
+      `/lectures/${lectureId}/captures/${captureId}/ocr`,
+      {
+        method: 'PUT',
+        body: JSON.stringify({ ocrText }),
+      },
+    ),
+
+  generateNotes: (lectureId: string) =>
+    request<{ note: StructuredNote; summary: string; aiUsed: boolean }>(
+      `/lectures/${lectureId}/notes/generate`,
+      { method: 'POST' },
+    ),
+
+  getNotes: (lectureId: string) =>
+    request<{ note: StructuredNote | null }>(`/lectures/${lectureId}/notes`),
+
+  saveNotes: (
+    lectureId: string,
+    payload: {
+      title: string;
+      contentMarkdown: string;
+      keyConcepts?: Array<{ term: string; definition: string }>;
+      actionItems?: string[];
+    },
+  ) =>
+    request<{ note: StructuredNote; message: string }>(`/lectures/${lectureId}/notes`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    }),
 
   uploadBoardImages: async (
     lectureId: string,

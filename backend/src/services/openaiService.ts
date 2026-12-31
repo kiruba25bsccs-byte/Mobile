@@ -67,6 +67,51 @@ export async function transcribeAudioFile(filePath: string): Promise<{
   return { text: fullText, segments };
 }
 
+export async function extractTextFromBoardImage(
+  filePath: string,
+  mimeType: string,
+): Promise<string> {
+  if (!isOpenAIConfigured()) {
+    throw new Error(
+      'OCR service is unavailable because OPENAI_API_KEY is not configured.',
+    );
+  }
+
+  if (!fs.existsSync(filePath)) {
+    throw new Error('Board image file could not be found on the server.');
+  }
+
+  const base64 = fs.readFileSync(filePath).toString('base64');
+  const dataUrl = `data:${mimeType};base64,${base64}`;
+  const openai = getOpenAIClient();
+
+  const completion = await openai.chat.completions.create({
+    model: env.openaiModel,
+    messages: [
+      {
+        role: 'system',
+        content:
+          'You are a careful OCR engine for classroom whiteboards, chalkboards, and slides. Extract ONLY the text that is visibly readable in the image. Preserve paragraphs, line breaks, and Markdown headings (# / ##) where appropriate. Do NOT invent, guess, or fabricate unreadable text. If the image is blurry, dark, or unreadable, state clearly what cannot be read.',
+      },
+      {
+        role: 'user',
+        content: [
+          {
+            type: 'text',
+            text: 'Extract all readable text from this classroom board photograph.',
+          },
+          {
+            type: 'image_url',
+            image_url: { url: dataUrl },
+          },
+        ],
+      },
+    ],
+  });
+
+  return (completion.choices[0]?.message?.content ?? '').trim();
+}
+
 export async function generateStructuredNotes(input: {
   title: string;
   transcript: string;
