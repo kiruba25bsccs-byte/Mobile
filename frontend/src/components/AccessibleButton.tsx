@@ -1,11 +1,22 @@
 import React from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import {
+  ActivityIndicator,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  ViewStyle,
+} from 'react-native';
+import { useAccessibility } from '../context/AccessibilityContext';
+import { radii, touchTarget } from '../theme/designSystem';
 
 interface AccessibleButtonProps {
   label: string;
   onPress: () => void;
   accessibilityHint?: string;
-  variant?: 'primary' | 'secondary';
+  variant?: 'primary' | 'secondary' | 'danger';
+  loading?: boolean;
+  disabled?: boolean;
+  style?: ViewStyle;
 }
 
 export function AccessibleButton({
@@ -13,52 +24,68 @@ export function AccessibleButton({
   onPress,
   accessibilityHint,
   variant = 'primary',
+  loading = false,
+  disabled = false,
+  style,
 }: AccessibleButtonProps) {
-  const isPrimary = variant === 'primary';
+  const { palette, fontScale } = useAccessibility();
+  const isDisabled = disabled || loading;
+
+  const backgroundColor =
+    variant === 'primary'
+      ? palette.primary
+      : variant === 'danger'
+        ? palette.errorBg
+        : palette.primarySoft;
+
+  const textColor =
+    variant === 'primary'
+      ? '#FFFFFF'
+      : variant === 'danger'
+        ? palette.errorText
+        : palette.primaryDark;
+
   return (
     <TouchableOpacity
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityHint={accessibilityHint}
+      accessibilityState={{ disabled: isDisabled, busy: loading }}
+      disabled={isDisabled}
       onPress={onPress}
-      activeOpacity={0.8}
+      activeOpacity={0.82}
       style={[
         styles.button,
-        isPrimary ? styles.primary : styles.secondary,
+        {
+          backgroundColor,
+          borderColor: variant === 'secondary' ? palette.primary : 'transparent',
+          borderWidth: variant === 'secondary' ? 1.5 : 0,
+          opacity: isDisabled ? 0.6 : 1,
+        },
+        style,
       ]}
     >
-      <Text style={[styles.label, isPrimary ? styles.primaryText : styles.secondaryText]}>
-        {label}
-      </Text>
+      {loading ? (
+        <ActivityIndicator color={textColor} />
+      ) : (
+        <Text style={[styles.label, { color: textColor, fontSize: 16 * fontScale }]}>
+          {label}
+        </Text>
+      )}
     </TouchableOpacity>
   );
 }
 
 const styles = StyleSheet.create({
   button: {
-    minHeight: 48,
+    minHeight: touchTarget.minHeight,
     paddingHorizontal: 20,
     paddingVertical: 12,
-    borderRadius: 12,
+    borderRadius: radii.md,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  primary: {
-    backgroundColor: '#177B86',
-  },
-  secondary: {
-    backgroundColor: '#E3F2F3',
-    borderWidth: 1,
-    borderColor: '#177B86',
-  },
   label: {
-    fontSize: 16,
     fontWeight: '600',
-  },
-  primaryText: {
-    color: '#FFFFFF',
-  },
-  secondaryText: {
-    color: '#0D4D54',
   },
 });

@@ -1,9 +1,16 @@
 import React, { useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { AccessibleButton } from '../components/AccessibleButton';
+import { Card } from '../components/Card';
+import { EmptyState } from '../components/EmptyState';
+import { NavTab } from '../components/NavigationShell';
+import { StatusBadge } from '../components/StatusBadge';
+import { useAccessibility } from '../context/AccessibilityContext';
 import { api } from '../services/api';
+import { spacing } from '../theme/designSystem';
 
-export function HomeScreen() {
+export function HomeScreen({ onNavigate }: { onNavigate: (tab: NavTab) => void }) {
+  const { palette, fontScale } = useAccessibility();
   const [status, setStatus] = useState<'checking' | 'online' | 'offline'>('checking');
 
   const checkBackend = async () => {
@@ -21,80 +28,109 @@ export function HomeScreen() {
   }, []);
 
   return (
-    <View style={styles.container}>
-      <Text accessibilityRole="header" style={styles.title}>
-        LectureLens
-      </Text>
-      <Text style={styles.subtitle}>
-        Accessible lecture capture, board OCR, speech transcription, and AI-structured notes.
-      </Text>
-      <View
-        accessibilityLiveRegion="polite"
-        style={[
-          styles.badge,
-          status === 'online'
-            ? styles.badgeOnline
-            : status === 'offline'
-              ? styles.badgeOffline
-              : styles.badgeChecking,
-        ]}
-      >
-        <Text style={styles.badgeText}>
-          Backend status:{' '}
-          {status === 'online'
-            ? 'Connected'
-            : status === 'offline'
-              ? 'Offline / unreachable'
-              : 'Checking...'}
+    <ScrollView
+      contentContainerStyle={[styles.container, { backgroundColor: palette.background }]}
+    >
+      <View style={styles.header}>
+        <Text
+          accessibilityRole="header"
+          style={[styles.title, { color: palette.textPrimary, fontSize: 28 * fontScale }]}
+        >
+          Welcome to LectureLens
+        </Text>
+        <Text
+          style={[
+            styles.subtitle,
+            { color: palette.textSecondary, fontSize: 16 * fontScale },
+          ]}
+        >
+          Capture classroom boards and speech, then review clear, searchable notes.
         </Text>
       </View>
-      <AccessibleButton
-        label="Retry Backend Connection"
-        accessibilityHint="Checks whether the LectureLens REST API is reachable."
-        onPress={checkBackend}
+
+      <View style={styles.cardRow}>
+        <Card style={styles.flexCard}>
+          <StatusBadge
+            label={
+              status === 'online'
+                ? 'API Connected'
+                : status === 'offline'
+                  ? 'API Offline'
+                  : 'Checking API...'
+            }
+            tone={
+              status === 'online'
+                ? 'success'
+                : status === 'offline'
+                  ? 'error'
+                  : 'neutral'
+            }
+          />
+          <Text style={[styles.cardTitle, { color: palette.textPrimary, fontSize: 18 * fontScale }]}>
+            Quick Capture
+          </Text>
+          <Text style={[styles.cardBody, { color: palette.textSecondary, fontSize: 14 * fontScale }]}>
+            Start recording audio with visual level feedback and snap board photos.
+          </Text>
+          <View style={styles.actions}>
+            <AccessibleButton
+              label="Start Capture"
+              onPress={() => onNavigate('capture')}
+            />
+            <AccessibleButton
+              label="Retry API"
+              variant="secondary"
+              onPress={checkBackend}
+            />
+          </View>
+        </Card>
+      </View>
+
+      <EmptyState
+        title="No lectures yet"
+        description="Your captured lectures, transcripts, board text, and AI-generated notes will appear here."
+        actionLabel="Capture First Lecture"
+        onAction={() => onNavigate('capture')}
       />
-    </View>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
-    flex: 1,
-    padding: 24,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: '#F5F9F8',
-    gap: 16,
+    flexGrow: 1,
+    padding: spacing.lg,
+    gap: spacing.lg,
+  },
+  header: {
+    gap: spacing.xs,
   },
   title: {
-    fontSize: 32,
     fontWeight: '700',
-    color: '#0D4D54',
   },
   subtitle: {
-    fontSize: 16,
     lineHeight: 24,
-    textAlign: 'center',
-    color: '#1F3A3D',
-    maxWidth: 460,
   },
-  badge: {
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 999,
+  cardRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.md,
   },
-  badgeOnline: {
-    backgroundColor: '#D6F5E3',
+  flexCard: {
+    flex: 1,
+    minWidth: 280,
   },
-  badgeOffline: {
-    backgroundColor: '#FDE2E1',
+  cardTitle: {
+    fontWeight: '700',
+    marginTop: spacing.xs,
   },
-  badgeChecking: {
-    backgroundColor: '#E6ECEC',
+  cardBody: {
+    lineHeight: 20,
   },
-  badgeText: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#102527',
+  actions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+    marginTop: spacing.sm,
   },
 });
